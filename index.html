@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>公屋租金計算器</title>
+        <meta name="description" content="公屋租金計算器 — 根據2025年10月1日後富戶政策，按家庭人數及平均月入息估算公屋應繳租金，適用於香港居民。簡單、快速、實用。">
+        <meta name="keywords" content="公屋租金, 租金計算器, 公屋入息限額, 香港公屋, 富戶政策, 家庭入息, 公屋估算">
+        <meta name="author" content="Public House Rent Calculator">
+        <meta name="robots" content="index,follow">
+        <link rel="canonical" href="/">
+
+        <!-- Open Graph / Facebook -->
+        <meta property="og:title" content="公屋租金計算器 — 公屋租金估算 (2025年10月1日後之富戶政策)">
+        <meta property="og:description" content="按家庭人數與平均月入息估算公屋租金，參考2025年富戶政策與入息限額，提供清晰租金倍數與提示。">
+        <meta property="og:type" content="website">
+        <meta property="og:locale" content="zh_HK">
+        <meta property="og:url" content="/">
+        <meta property="og:site_name" content="公屋租金計算器">
+
+        <!-- Twitter -->
+        <meta name="twitter:card" content="summary">
+        <meta name="twitter:title" content="公屋租金計算器 — 公屋租金估算 (2025年10月1日後之富戶政策)">
+        <meta name="twitter:description" content="快速估算公屋應繳租金，依家庭人數和平均月入息計算，參考2025年10月1日後之富戶政策。">
+
+        <!-- Structured data (JSON-LD) -->
+        <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@type": "WebPage",
+            "name": "公屋租金計算器 (基於2025年10月1日後之富戶政策)",
+            "description": "按家庭人數與平均月入息估算公屋租金，參考2025年10月1日後之富戶政策與入息限額，提供清晰租金倍數與提示。",
+            "inLanguage": "zh-HK"
+        }
+        </script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #f4f4f9;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        h1 {
+            text-align: center;
+            color: #2c3e50;
+        }
+        form {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        label {
+            display: block;
+            margin-bottom: 12px;
+            font-weight: bold;
+        }
+        input[type="number"], input[type="text"] {
+            width: calc(100% - 20px);
+            padding: 8px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        button {
+            background-color: #3498db;
+            color: white;
+            padding: 10px 15px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-right: 10px;
+        }
+        button:hover {
+            background-color: #2980b9;
+        }
+        .member {
+            background: #ecf0f1;
+            padding: 10px;
+            margin-bottom: 10px;
+            border-radius: 4px;
+            position: relative;
+        }
+        .member button.remove {
+            background: #e74c3c;
+            position: absolute;
+            top: 8px;
+            right: 2px;
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+        #results {
+            margin-top: 20px;
+            padding: 20px;
+            border-radius: 8px;
+            display: none;
+        }
+        .result-green {
+            background: #dff0d8;
+        }
+        .result-yellow {
+            background: #fff3cd;
+        }
+        .result-orange {
+            background: #ffd699;
+        }
+        .result-red {
+            background: #f8d7da;
+        }
+        #results h2 {
+            margin-top: 0;
+        }
+        #note {
+            color: #d9534f;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <h1>公屋租金計算器 (基於2025年10月1日後之富戶政策)</h1>
+    <form id="calculatorForm">
+        <label for="baseRent">公屋基本租金 (淨租金，港幣):</label>
+        <input type="number" id="baseRent" min="0" step="0.01" required>
+
+        <h2>家庭成員資料</h2>
+        <div id="members"></div>
+        <button type="button" id="addMember">新增家庭成員</button>
+
+        <button type="button" id="calculate">計算租金</button>
+    </form>
+
+    <div id="results">
+        <h2>計算結果</h2>
+        <p id="familySize"></p>
+        <p id="totalIncome"></p>
+        <p id="multiplier"></p>
+        <p id="finalRent"></p>
+        <p id="note"></p>
+    </div>
+
+    <script>
+        // 基於PDF數據的限額
+        const limits = [
+            { size: 1, iel: 13090, limit5: 65450, asset: 1310000 },
+            { size: 2, iel: 20230, limit5: 101150, asset: 2030000 },
+            { size: 3, iel: 25100, limit5: 125500, asset: 2510000 },
+            { size: 4, iel: 31000, limit5: 155000, asset: 3100000 },
+            { size: 5, iel: 38650, limit5: 193250, asset: 3870000 },
+            { size: 6, iel: 45440, limit5: 227200, asset: 4550000 },
+            { size: 7, iel: 49930, limit5: 249650, asset: 5000000 },
+            { size: 8, iel: 55830, limit5: 279150, asset: 5590000 },
+            { size: 9, iel: 61570, limit5: 307850, asset: 6160000 },
+            { size: 10, iel: 67180, limit5: 335900, asset: 6720000 } // 10+ 使用10
+        ];
+
+        // 添加成員函數
+        let memberCount = 0;
+        document.getElementById('addMember').addEventListener('click', addMember);
+
+        function addMember() {
+            memberCount++;
+            const membersDiv = document.getElementById('members');
+            const memberDiv = document.createElement('div');
+            memberDiv.classList.add('member');
+            memberDiv.innerHTML = `
+                <label for="name${memberCount}">成員名稱/備註:</label>
+                <input type="text" id="name${memberCount}" placeholder="例如: 父親">
+
+                <label for="salary${memberCount}">月收入 (港幣):</label>
+                <input type="number" id="salary${memberCount}" min="0" step="0.01" required>
+
+                <label for="bonus${memberCount}">花紅個月數 (例如: 1):</label>
+                <input type="number" id="bonus${memberCount}" min="0" step="0.01" value="0" required>
+
+                <button type="button" class="remove">移除</button>
+            `;
+            membersDiv.appendChild(memberDiv);
+
+            // 移除按鈕事件
+            memberDiv.querySelector('.remove').addEventListener('click', () => {
+                membersDiv.removeChild(memberDiv);
+            });
+        }
+
+        // 計算按鈕
+        document.getElementById('calculate').addEventListener('click', calculateRent);
+
+        function calculateRent() {
+            const baseRent = parseFloat(document.getElementById('baseRent').value);
+            if (isNaN(baseRent) || baseRent <= 0) {
+                alert('請輸入有效的基本租金。');
+                return;
+            }
+
+            const members = document.querySelectorAll('.member');
+            let totalIncome = 0;
+            let valid = true;
+            members.forEach(member => {
+                const salaryInputs = member.querySelectorAll('input[type="number"]');
+                if (salaryInputs.length < 2) {
+                    valid = false;
+                    return;
+                }
+                const salary = parseFloat(salaryInputs[0].value);
+                const bonus = parseFloat(salaryInputs[1].value);
+                if (isNaN(salary) || isNaN(bonus)) {
+                    valid = false;
+                    return;
+                }
+                const avgMonthly = (salary * 12 + salary * bonus) / 12;
+                totalIncome += avgMonthly;
+            });
+
+            if (!valid) {
+                alert('請填寫所有家庭成員的收入和花紅數字欄位，並確保每個成員都有完整的輸入。');
+                return;
+            }
+
+            const familySize = members.length;
+            if (familySize === 0) {
+                alert('請至少新增一位家庭成員。');
+                return;
+            }
+
+            // 查找限額 (如果 >10 使用10)
+            const size = familySize > 10 ? 10 : familySize;
+            const limit = limits.find(l => l.size === size);
+            const iel = limit.iel;
+            let multiplier = 1;
+            let note = '';
+
+            if (totalIncome >= 5 * iel) {
+                multiplier = 5;
+                note = '注意: 家庭入息已達或超過公屋入息限額5倍，須遷出現居公屋單位。短期安排可按規定繳交較高租金。';
+            } else if (totalIncome > 4 * iel) {
+                multiplier = 4.5;
+                note = '注意: 家庭入息超過公屋入息限額4倍。如未來兩個收入申報周期持續保持目前收入水平，將須交還公屋單位。';
+            } else if (totalIncome > 3 * iel) {
+                multiplier = 3.5;
+            } else if (totalIncome > 2 * iel) {
+                multiplier = 2.5;
+            } else {
+                multiplier = 1;
+                note = '家庭入息未超過公屋入息限額2倍，繳交正常租金。';
+            }
+
+            const finalRent = baseRent * multiplier;
+
+            // 顯示結果
+            const results = document.getElementById('results');
+            document.getElementById('familySize').textContent = `家庭人數: ${familySize}`;
+            document.getElementById('totalIncome').textContent = `總平均月入息: $${totalIncome.toFixed(2)}`;
+            document.getElementById('multiplier').textContent = `租金倍數: ${multiplier}倍 (另加差餉)`;
+            document.getElementById('finalRent').textContent = `估計最終租金: $${finalRent.toFixed(2)} (不包括差餉)`;
+            document.getElementById('note').textContent = note;
+            // 設定結果區背景顏色：2.5 或 3.5 -> 黃色；4.5 -> 橙色；5 或以上 -> 紅色；否則為綠色
+            results.classList.remove('result-green', 'result-yellow', 'result-orange', 'result-red');
+            if (multiplier >= 5) {
+                results.classList.add('result-red');
+            } else if (multiplier === 4.5) {
+                results.classList.add('result-orange');
+            } else if (multiplier === 2.5 || multiplier === 3.5) {
+                results.classList.add('result-yellow');
+            } else {
+                results.classList.add('result-green');
+            }
+            results.style.display = 'block';
+        }
+
+        // 初始添加一個成員
+        addMember();
+    </script>
+</body>
+</html>
